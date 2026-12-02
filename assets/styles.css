@@ -364,7 +364,15 @@ a.term { text-decoration: underline dotted; text-decoration-thickness: 2px; text
   .has-search .nav-toggle { width: 44px; padding: 0; justify-content: center; }
   .has-search .nav-toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-.card-label { display: block; font-family: var(--font-head); font-weight: 600; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-deep); }
+.card-label { font-family: var(--font-head); font-weight: 600; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-deep); }
+/* Results cards share one shape: a picture or a same-sized panel, a line naming the kind of
+   result, a title of at most three lines and a summary of at most four. */
+.card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 1.8em; }
+.card-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 14px; color: var(--navy); background: var(--gold-tint); border: 1px solid #EBD9BD; border-radius: 10px; font-family: var(--font-head); font-weight: 700; font-size: .95rem; letter-spacing: .16em; text-transform: uppercase; }
+.card-panel svg { color: var(--gold-deep); }
+#results .post-card h2, #results .post-card h2 + p { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+#results .post-card h2 { -webkit-line-clamp: 3; line-clamp: 3; }
+#results .post-card h2 + p { -webkit-line-clamp: 4; line-clamp: 4; }
 .post-card-term { position: relative; }
 .post-card-term:hover { border-color: var(--gold); }
 .post-card-term h2 a { color: inherit; text-decoration: none; }
