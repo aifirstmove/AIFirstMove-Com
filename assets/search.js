@@ -30,12 +30,36 @@
   title.textContent = "Results for “" + q + "”";
   count.textContent = "Searching…";
 
+  /* Every card has the same shape: a picture or a panel of the same size, a line saying what
+     kind of result it is, a title and a summary. Guides and Glossary terms have no picture,
+     so they get a panel with a simple drawing. */
+  var DRAWINGS = {
+    Guide: '<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.6" ' +
+      'stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M24 6v36M24 11h13l5 5-5 5H24M24 24H11l-5 5 5 5h13"/></svg>',
+    Glossary: '<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.6" ' +
+      'stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M24 13c-4-3-10-4-17-3v26c7-1 13 0 17 3 4-3 10-4 17-3V10c-7-1-13 0-17 3zM24 13v26"/></svg>'
+  };
+  function panel(kind) {
+    var p = el("span", "card-panel");
+    p.setAttribute("aria-hidden", "true");
+    p.innerHTML = DRAWINGS[kind];
+    p.appendChild(el("span", "", kind));
+    return p;
+  }
+  function meta(kind, dateText, date) {
+    var m = el("span", "card-meta");
+    m.appendChild(el("span", "card-label", kind));
+    if (dateText) { var t = el("time", "", dateText); if (date) t.setAttribute("datetime", date); m.appendChild(t); }
+    return m;
+  }
+
   function card(item) {
     var href = link(item.url);
     if (!href || !item.title) return null;
     if (item.kind === "term") {
       var box = el("div", "post-card post-card-term");
-      box.appendChild(el("span", "card-label", "Glossary"));
+      box.appendChild(panel("Glossary"));
+      box.appendChild(meta("Glossary"));
       var h = el("h2");
       var a = el("a", "", item.title);
       a.href = href;
@@ -54,14 +78,16 @@
     }
     var c = el("a", "post-card");
     c.href = href;
+    var kind = item.kind === "guide" ? "Guide" : "Article";
     var img = item.kind === "post" && link(item.image);
     if (img) {
       var pic = el("img");
       pic.src = img; pic.alt = ""; pic.width = 1536; pic.height = 864; pic.loading = "lazy";
       c.appendChild(pic);
+    } else {
+      c.appendChild(panel("Guide"));
     }
-    if (item.kind === "guide") c.appendChild(el("span", "card-label", "Guide"));
-    else if (item.dateText) { var t = el("time", "", item.dateText); if (item.date) t.setAttribute("datetime", item.date); c.appendChild(t); }
+    c.appendChild(meta(kind, item.kind === "post" ? item.dateText : "", item.date));
     c.appendChild(el("h2", "", item.title));
     c.appendChild(el("p", "", item.summary || ""));
     return c;
