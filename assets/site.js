@@ -158,6 +158,117 @@
     });
   }
 
+  /* Site search. One search box, in the header, on every page. Entering something opens the
+     results page (search/), which does the searching. Wide screens show the box at the end of
+     the header. On a phone a magnifier button beside Menu opens it under the header.
+     Where the browser can turn speech into text, a microphone button fills the box by voice
+     and starts the search when the speaker stops. */
+  var GLASS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+    'stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';
+  var MIC = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+  if (nav && toggle) {
+    var searchForm = document.createElement("form");
+    searchForm.className = "site-search";
+    searchForm.action = to("search/");
+    searchForm.method = "get";
+    searchForm.setAttribute("role", "search");
+    searchForm.id = "site-search";
+    var searchBox = document.createElement("input");
+    searchBox.type = "search";
+    searchBox.name = "q";
+    searchBox.maxLength = 100;
+    searchBox.placeholder = "Search";
+    searchBox.autocomplete = "off";
+    searchBox.setAttribute("aria-label", "Search this site");
+    searchBox.setAttribute("enterkeyhint", "search");
+    searchForm.appendChild(searchBox);
+    if (/\/search\/$/.test(here)) {
+      try { searchBox.value = (new URLSearchParams(location.search).get("q") || "").slice(0, 100); } catch (e) {}
+    }
+
+    var Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (Speech) {
+      var micBtn = document.createElement("button");
+      micBtn.type = "button";
+      micBtn.className = "site-search-mic";
+      micBtn.innerHTML = MIC;
+      micBtn.setAttribute("aria-label", "Search by voice");
+      micBtn.setAttribute("aria-pressed", "false");
+      micBtn.title = "Search by voice";
+      var listening = null;
+      micBtn.addEventListener("click", function () {
+        if (listening) { try { listening.stop(); } catch (e) {} return; }
+        var rec = new Speech();
+        rec.lang = navigator.language || "en-US";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        rec.onresult = function (ev) {
+          var said = String(ev.results[0][0].transcript || "").trim().replace(/[.,!?;:]+$/, "").slice(0, 100);
+          if (!said) return;
+          searchBox.value = said;
+          searchForm.submit();
+        };
+        rec.onerror = function (ev) {
+          searchBox.placeholder = ev.error === "not-allowed" || ev.error === "service-not-allowed" ?
+            "Microphone blocked. Type your search" : "Did not catch that. Try again";
+        };
+        rec.onend = function () {
+          listening = null;
+          micBtn.classList.remove("is-on");
+          micBtn.setAttribute("aria-pressed", "false");
+          if (searchBox.placeholder === "Listening…") searchBox.placeholder = "Search";
+        };
+        try {
+          rec.start();
+          listening = rec;
+          micBtn.classList.add("is-on");
+          micBtn.setAttribute("aria-pressed", "true");
+          searchBox.placeholder = "Listening…";
+        } catch (e) { listening = null; }
+      });
+      searchForm.appendChild(micBtn);
+    }
+
+    var goBtn = document.createElement("button");
+    goBtn.type = "submit";
+    goBtn.className = "site-search-go";
+    goBtn.innerHTML = GLASS;
+    goBtn.setAttribute("aria-label", "Search");
+    searchForm.appendChild(goBtn);
+    /* Nothing entered: nothing happens. */
+    searchForm.addEventListener("submit", function (e) {
+      searchBox.value = searchBox.value.replace(/\s+/g, " ").trim();
+      if (!searchBox.value) { e.preventDefault(); searchBox.focus(); }
+    });
+    nav.parentNode.appendChild(searchForm);
+
+    var searchToggle = document.createElement("button");
+    searchToggle.type = "button";
+    searchToggle.className = "search-toggle";
+    searchToggle.innerHTML = GLASS;
+    searchToggle.setAttribute("aria-label", "Search");
+    searchToggle.setAttribute("aria-controls", searchForm.id);
+    searchToggle.setAttribute("aria-expanded", "false");
+    var setSearch = function (open) {
+      page.classList.toggle("search-open", open);
+      searchToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+    searchToggle.addEventListener("click", function () {
+      var open = !page.classList.contains("search-open");
+      if (open) setNav(false);
+      setSearch(open);
+      if (open) searchBox.focus();
+    });
+    toggle.addEventListener("click", function () { setSearch(false); });
+    toggle.parentNode.insertBefore(searchToggle, toggle);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && page.classList.contains("search-open")) { setSearch(false); searchToggle.focus(); }
+    });
+    page.classList.add("has-search");
+  }
+
   var foot = document.querySelector(".site-footer .wrap");
   if (foot) {
     var social = "";
